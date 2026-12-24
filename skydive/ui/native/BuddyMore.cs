@@ -1,0 +1,78 @@
+using System;
+using System.Windows;
+using System.Windows.Media;
+
+namespace SkydiveUi
+{
+    // Scenes 10 to 39. Same rules as the first ten: original flat sprites, whole blocks, smooth movement.
+    partial class Buddy
+    {
+        static readonly string[] Duck1 = { "...yyy..", "...ykyoo", "y..yyy..", "yyyyyyy.", ".yyyyyy.", "..o..o.." }, Duck2 = { "...yyy..", "...ykyoo", "y..yyy..", "yyyyyyy.", ".yyyyyy.", "...oo..." };
+        static readonly string[] Snail = { "..ooo....c.c", ".oodoo...c.c", "oodoooo..ccc", "ooodddo..ckc", ".ooooo..cccc", "cccccccccccc" }, Ghost = { "..cccc..", ".cccccc.", "cckcckcc", "cckcckcc", "cccccccc", "cccccccc", "cccccccc", "cc.cc.cc" };
+        static readonly string[] Ufo = { "....bbb....", "...bbbbb...", ".ooooooooo.", "oyoooyoooyo", "..ddddddd.." }, Loco = { "ooo...d.", "obo...d.", "ooooooo.", "oooooooy", "ooooooo.", ".k.k.kk." }, Wagon = { "........", "bbbbbbb.", "bcbcbcb.", "bbbbbbb.", "bbbbbbbk", ".k...k.." };
+        static readonly string[] Car = { "...ooooo....", "..obbobbo...", "oooooooooooo", "yoooooooooco", ".kk......kk.", ".kk......kk." }, Fly1 = { "oo...oo", "ooo.ooo", ".oykyo.", "..oko..", ".oo.oo." }, Fly2 = { "..o.o..", "..o.o..", "..yky..", "...k...", "..o.o.." };
+        static readonly string[] Fish = { "o..ooo..", "oooookoo", ".oooooco", "oooooooo", "o..ooo.." }, Whale = { "....bbbbbb....", "..bbbbbbbbbb..", ".bbbbbbbbbbbb.", "bbbbbbbbbbkbbb", "bbbbbbbbbbbbbb", "ccccccccbbbbbb" };
+        static readonly string[] Bird1 = { "...bbb.", "...bkby", "bbbbbb.", ".bbccb.", "...o.o." }, Bird2 = { ".b.....", ".bbbbb.", "..bbkby", "bbbbbb.", "...ccb." }, Cup = { "ccccccc..", "coooooccc", "ccccccc.c", "ccccccccc", "ccccccc..", ".ccccc..." };
+        static readonly string[] Robot1 = { "....y....", "....d....", ".bbbbbbb.", ".bebbbeb.", ".bbbbbbb.", "...ddd...", ".bbbbbbb.", ".bobybob.", ".bbbbbbb.", "..d...d..", ".dd...d.." }, Robot2 = { "....o....", "....d....", ".bbbbbbb.", ".bebbbeb.", ".bbbbbbb.", "...ddd...", ".bbbbbbb.", ".bybobyb.", ".bbbbbbb.", "..d...d..", "..d...dd." };
+        static readonly string[] Bug1 = { ".o...o.", "..ooo..", ".oooooo", "okoooko", "ooooooo", ".o.o.o." }, Bug2 = { "..o.o..", "..ooo..", ".ooooo.", "okoooko", "ooooooo", "o.o.o.o" };
+        static readonly string[] Fire1 = { "...y...", "..yo...", "..yoo..", ".oyyoo.", ".oyyyo.", "ddddddd" }, Fire2 = { "....y..", "...oy..", "..ooy..", ".ooyyo.", ".oyyyo.", "ddddddd" }, Cloud = { "...cccc.....", ".ccccccccc..", "cccccccccccc", ".cccccccccc." };
+        static readonly string[] Shade = { ".....o.....", "..ooooooo..", ".ooooooooo.", "ooooooooooo", "oo..o.o..oo" }, Skate = { "o...........o", ".ooooooooooo.", "..k.......k.." }, Guitar = { "yyy.......d", "yyyydddddd.", "ykyydddddd.", "yyyy.......", "yyy........" };
+        static readonly string[] Note = { ".oo", ".o.", ".o.", "oo.", "oo." }, Term = { "ddddddddd", "dkkkkkkkd", "dkkkkkkkd", "dkkkkkkkd", "dkkkkkkkd", "ddddddddd", "..ddddd.." }, Leaf = { "gg.", "ggg", ".gg" }, Bloom3 = { ".o.o.", "ooyoo", ".yyy.", "ooyoo", ".o.o." };
+        static readonly string[] Bars = { "o", "y", "b" };
+
+        double Track(double go, double pad) { return -pad + (ActualWidth + pad * 2) * go; }
+        static double Rnd(int n) { double v = Math.Sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.Floor(v); }
+
+        void More(double t, double W, double left, double go, double E, double sink, bool wink)
+        {
+            double mid = W / 2; int beat = (int)(t * 6);
+            switch (Scene)
+            {
+                case 10: for (int i = 0; i < 3; i++) Sprite((beat + i) % 2 == 0 ? Duck1 : Duck2, Track(go, 44) - i * 20 + 20, E - ((beat + i) % 2)); break;                                   // a duck family
+                case 11: { double x = 20 + (W - 40) * go; for (double q = 14; q < x - 12; q += 6) Px('d', q, E - 2); Sprite(Snail, x + 1.5 * Sin(t * 3), E + sink); break; }                   // a patient snail
+                case 12: { double x = Track(go, 14), y = E - 5 - 5 * Sin(t * 2.4); d.PushOpacity(.55 + .4 * Sin(t * 1.7)); Sprite(Ghost, x, y, false, .12 * Sin(t * 3)); d.Pop(); break; }     // a friendly ghost
+                case 13:                                                                                                                                                                  // a flying saucer borrows a star
+                {
+                    double x = t < 1.4 ? -20 + (mid + 20) * Ease(t / 1.4) : left < 1 ? mid + (mid + 30) * Ease(1 - left) : mid + 2 * Sin(t * 3), y = E - 24 + 2 * Sin(t * 4); bool beam = t > 1.5 && left > 1.1; double lift = Clamp((t - 1.7) / Math.Max(.8, life - 3.2));
+                    if (beam) for (int i = 0; i < 9; i++) for (int k = -1 - i / 3; k <= 1 + i / 3; k++) if ((i + k + beat) % 2 == 0) Px('y', x + k * 4 - 1, y + 1 + i * 2.4); if (lift < 1) Sprite(Glow[1], mid, E - 18 * lift); Sprite(Ufo, x, y); break;
+                }
+                case 14: { double x = Track(go, 60) + 34; for (int i = 0; i < 5; i++) { double a = (t * 1.6 + i / 5.0) % 1; Px('c', x + 5 - 26 * a, E - 14 - 14 * a, 1 + (int)(a * 3), 1 + (int)(a * 3)); } for (int i = 2; i >= 1; i--) Sprite(Wagon, x - i * 17, E - (beat + i) % 2); Sprite(Loco, x, E); break; }      // a little train
+                case 15: { double x = Track(go, 20), bump = Math.Abs(Sin(t * 11)) > .85 ? 2 : 0; for (int i = 0; i < 3; i++) Px('d', x - 18 - i * 6 - beat % 2 * 2, E - 4 - i * 3, 2, .5); Sprite(Car, x, E - bump); break; }                                                                          // a car in a hurry
+                case 16: for (int i = 0; i < 2; i++) { double q = go + i * .12; Sprite((int)(t * 9 + i) % 2 == 0 ? Fly1 : Fly2, W * (.5 + .44 * Sin(q * 7 + i * 2)), E - 9 - 9 * Sin(t * 2.3 + i * 1.6) + sink); } break;                                                                            // butterflies
+                case 17: for (int i = 0; i < 3; i++) { double q = t * .75 + i / 3.0, k = q % 1; int n = (int)q * 3 + i; double x = 24 + (W - 78) * Rnd(n), px = x + 30 * k, h = 4 * k * (1 - k) * 30 - 8; Sprite(Fish, px, E - h + 4, false, (k - .5) * 1.1); if (k > .86 || k < .14) for (int s = -1; s < 2; s++) Px('b', px + s * 7, E - 3 - (k > .5 ? (k - .86) : k) * 60); } break;      // leaping fish
+                case 18: { double x = mid + 10 * Sin(t * .8), y = E + 3 + 2 * Sin(t * 1.6) + sink; Sprite(Whale, x, y); if (t % 2.2 > .7 && left > .5) for (int i = 0; i < 8; i++) { double a = (t * 1.3 + i / 8.0) % 1; Px(i % 3 == 0 ? 'c' : 'b', x + 3 + (i % 2 == 0 ? 1 : -1) * 11 * a, y - 14 - 4 * a * (1 - a) * 18); } break; }      // a whale comes up to breathe
+                case 19: { double x = t < 1 ? -10 + (mid + 10) * Ease(t) : left < .9 ? mid + (mid + 20) * Ease(1 - left / .9) : mid + 12 * Math.Floor(Sin(t * .9) * 2) / 2, y = t < 1 ? E - 26 * (1 - Ease(t)) : left < .9 ? E - 30 * Ease(1 - left / .9) : E; bool air = t < 1 || left < .9; Sprite(air ? beat % 2 == 0 ? Bird1 : Bird2 : Bird1, x, y - (air ? 2 : 0), false, !air && t % .9 < .25 ? .5 : 0); break; }      // a bird drops in
+                case 20: { double grow = Ease(t / Math.Max(1.5, typed)); int n = (int)(grow * 11); double x = 34; for (int i = 0; i < n; i++) { double s = 1.5 * Sin(i * .5 + t * 2) * i / 11; Px('g', x + s, E - 2 - i * 2); if (i % 3 == 2) Sprite(Leaf, x + s + (i % 2 == 0 ? 5 : -4), E - i * 2, i % 2 == 1); } if (grow > .95) Sprite(Bloom3, x + 1.5 * Sin(5.5 + t * 2), E - 2 - n * 2 + 5); Px('d', x - 6, E - 2, 7, 1); break; }      // a flower grows with the text
+                case 21: { double x = W - 34; Sprite(Cup, x, E + sink); for (int i = 0; i < 3; i++) for (int k = 0; k < 4; k++) { double a = (t * .6 + k / 4.0 + i * .13) % 1; if (a < .85) Px('c', x - 8 + i * 5 + 2 * Sin(a * 8 + i), E - 14 - 16 * a + sink); } break; }      // a hot drink
+                case 22: { double x = Track(go, 14); Sprite(beat / 2 % 2 == 0 ? Robot1 : Robot2, x, E - (beat % 4 == 1 ? 1 : 0), false, 0, wink); break; }      // a robot on patrol
+                case 23:                                                                                                                                         // the snake game
+                {
+                    int s = (int)(t * 16), len = 7 + (int)(go * 9); Func<int, Point> at = q => { int span = (int)((W - 28) / 4), lap = q / span, p = q % span; return new Point(12 + (lap % 2 == 0 ? p : span - p) * 4, E - 6 - 5 * Math.Round(1.5 + 1.5 * Sin(p * .22 + lap))); };
+                    for (int i = 0; i < len; i++) if (s - i >= 0) { var q = at(s - i); Px(i == 0 ? 'y' : 'o', q.X, q.Y, 1.5, 1.5); } var f = at((s / 14 + 1) * 14); if (beat % 3 > 0) Px('c', f.X, f.Y, 1.5, 1.5); break;
+                }
+                case 24: for (int i = 0; i * 7 < W - 14; i++) { double sp = .7 + Rnd(i) * .9, y = (t * sp + Rnd(i + 50)) % 1.3; for (int k = 0; k < 4; k++) { double q = y - k * .13; if (q > 0 && q < 1 && Rnd(i * 9 + k + beat / 2) > .25) Px(k == 0 ? 'c' : k < 2 ? 'g' : 'd', 8 + i * 7, E - 36 + 34 * q, 1, 1.5); } } break;      // terminal rain
+                case 25: { int n = (int)((W - 44) / 6), full = (int)(n * Ease(t / Math.Max(1.5, typed))); double y = E - 11 + sink; Px('c', 14, y - 2, 1, 5); Px('c', 14, y - 2, 2, 1); Px('c', 14, y + 6, 2, 1); double r = 20 + n * 6; Px('c', r + 2, y - 2, 1, 5); Px('c', r, y - 2, 1, 1); Px('c', r, y + 6, 1, 1); for (int i = 0; i < n; i++) if (i < full) Px(full == n && (i + beat) % 5 == 0 ? 'y' : 'o', 20 + i * 6, y, 2, 3); else Px('d', 21 + i * 6, y + 2); break; }      // a terminal progress bar
+                case 26: for (int i = 0; i * 7 < W - 24; i++) { double v = Math.Abs(Sin(t * (3 + Rnd(i) * 4) + i)) * (.5 + .5 * Sin(i * .5 + t * 2)) * Clamp(t * 2) * Clamp(left * 2); int h = 1 + (int)(v * 11); for (int k = 0; k < h; k++) Px(k > 8 ? 'y' : k > 5 ? 'c' : 'o', 12 + i * 7, E - 3 - k * 3, 2, 1); } break;      // an equalizer
+                case 27: { double k = Math.Abs((t * .8) % 2 - 1), x = 16 + (W - 34) * k, y = E - 17 + 11 * Sin(t * 3.7); Px('c', x, y, 1.5, 1.5); Px('o', 8, Math.Max(E - 32, Math.Min(E - 14, E - 17 + 11 * Sin(t * 3.7 - .3) - 6)), 1.5, 6); Px('b', W - 12, Math.Max(E - 32, Math.Min(E - 14, E - 17 + 11 * Sin(t * 3.7 + .3) - 6)), 1.5, 6); for (int i = 0; i < 6; i++) Px('d', mid, E - 33 + i * 5.6, 1, 1.5); break; }      // a rally
+                case 28: { int s = (int)(t * 3); double x = 16 + Math.Abs(s % 16 - 8) * 6; for (int i = 0; i < 6; i++) if (t < 2 + i * .45 || i % 2 == 0) Sprite(s % 2 == 0 ? Bug1 : Bug2, x + i * 22, E - 14 + (s / 8 % 3) + sink); double ship = x + 11 * ((int)(t * 1.1) % 10); Px('b', ship - 4, E - 4, 5, 1); Px('b', ship, E - 6); double shot = t * 1.8 % 1; Px('y', ship, E - 8 - 22 * shot, 1, 2); break; }      // little invaders
+                case 29:                                                                                                                                         // falling blocks fill a row, which clears
+                {
+                    int cols = (int)((W - 30) / 8), n = (int)(t * 7) % (cols + 5); for (int i = 0; i < cols && i < n; i++) if (n < cols + 2 || beat % 2 == 0) Px("oyb"[i * 7 % 3], 16 + (i * 5 % cols) * 8, E - 8, 3, 3); if (n < cols) { double k = t * 7 % 1; Px("oyb"[n * 7 % 3], 16 + (n * 5 % cols) * 8, E - 38 + 30 * k * k, 3, 3); } break;
+                }
+                case 30: for (int i = 0; i < 4; i++) { double q = t * .7 + i / 4.0, k = q % 1; int n = (int)q * 4 + i; double x = 24 + (W - 48) * Rnd(n), top = E - 22 - 8 * Rnd(n + 9); if (k < .35) Px('c', x, E + (top - E) * Ease(k / .35), 1, 2); else for (int a = 0; a < 10; a++) { double r = 14 * Math.Sqrt((k - .35) / .65), g = a * Math.PI / 5; if (k < .8 || (a + beat) % 2 == 0) Px("oycb"[(n + a % 2) % 4], x + r * Math.Cos(g), top + r * Sin(g) + 9 * (k - .35) * (k - .35)); } } break;      // fireworks
+                case 31: { double x = mid - 10; Sprite(beat % 2 == 0 ? Fire1 : Fire2, x + 28, E + sink); for (int i = 0; i < 4; i++) { double a = (t * .8 + i / 4.0) % 1; Px(i % 2 == 0 ? 'y' : 'o', x + 28 + 5 * Sin(a * 6 + i * 2), E - 12 - 20 * a + sink); } Sitter(x, E + sink, t, 9, -8, 14, -12 + Sin(t * 3)); break; }      // a campfire
+                case 32: { double x = mid, y = E + sink * .7; Sprite(Cloud, x + 5 * Sin(t), E - 30); for (int i = 0; i < 12; i++) { double a = (t * 1.5 + Rnd(i)) % 1, q = x - 24 + 48 * Rnd(i + 20); if (E - 30 + 30 * a < E - 24 || Math.Abs(q - x) > 14) Px('b', q, E - 30 + 28 * a, 1, 2); } Sprite(Head, x - 3, y); Arm(x + 6, y - 3, x + 7, y - 14); Sprite(Shade, x + 2, y - 13); break; }      // rain and an umbrella
+                case 33: { double q = t * 8.5, hop = Math.Max(0, Sin(q)) * 7, r = Math.Cos(q); double x = mid; for (int i = 0; i <= 14; i++) { double u = i / 14.0, w = -17 + 34 * u; Px('y', x + w, E - 12 - r * 4 * u * (1 - u) * 22 + 2); } Sitter(x, E - hop + sink, t, -15, -11, 15, -11); break; }      // skipping rope
+                case 34:                                                                                                                                         // fishing off the edge
+                {
+                    double x = 30, c = t % 3.4 / 3.4, tug = c > .55 && c < .7 ? 2 * Sin(t * 40) : 0, up = c > .7 ? Ease((c - .7) / .12) * (1 - Ease((c - .93) / .06)) : 0; Sitter(x, E + sink, t, 8, -7, 12, -11 + tug); for (int i = 0; i < 10; i++) Px('y', x + 12 + i * 2.4, E - 12 - i * 1.7 + tug + sink); double lx = x + 36, ly = E - 28 + tug + sink; for (double q = ly; q < E - 16 * up; q += 4) Px('c', lx, q, .5, 1); if (up > 0) Sprite(Fish, lx + 2, E + 10 - 22 * up, false, .5 * Sin(t * 14)); break;
+                }
+                case 35: { double x = Track(go, 20), j = t % 1.7, h = j < .6 ? 4 * (j / .6) * (1 - j / .6) * 11 : 0; Sprite(Skate, x, E - h, false, h > 0 ? -.25 * (1 - j / .3) : 0); Sitter(x, E - 5 - h * 1.1, t, -13, -14 - h * .4, 13, -12 - h * .5); break; }      // a skateboard trick
+                case 36: { double x = mid - 8, s = Sin(t * 14); Sitter(x + Sin(t * 7), E + sink, t, -9, -7, 0, -7); Sprite(Guitar, x + 8 + Sin(t * 7), E - 2 + sink, false, -.35); Arm(x - 5, E - 12 + sink, x + 1, E - 6 + 2 * s + sink); for (int i = 0; i < 3; i++) { double a = (t * .7 + i / 3.0) % 1; if (left > .5) Sprite(Note, x + 22 + 26 * a, E - 6 - 20 * a + 3 * Sin(a * 9)); } break; }      // a song
+                case 37: { double k = .5 + .5 * Sin(t * 3), y = E - 13 - 12 * k + sink, x = mid + (k > .9 ? Sin(t * 40) : 0); Sitter(x, E + sink, t, -11, y - E - sink + 1, 11, y - E - sink + 1); Px('c', x - 20, y, 21, 1); Px('d', x - 24, y - 5, 2.5, 6); Px('d', x + 20, y - 5, 2.5, 6); if (k > .92) { Px('b', x - 12, E - 28); Px('b', x + 12, E - 28); } break; }      // weightlifting
+                case 38: { double x = mid; for (int i = 0; i * 8 < W - 20; i++) Px('c', 10 + i * 8, E - 2 - Math.Floor(go * 3 * Rnd(i)) * 2, 4, 1 + Math.Floor(go * 3 * Rnd(i))); for (int i = 0; i < 22; i++) { double a = (t * (.25 + .2 * Rnd(i)) + Rnd(i + 7)) % 1; Px('c', 10 + (W - 20) * Rnd(i + 31) + 4 * Sin(t * 2 + i), E - 38 + 36 * a); } Sitter(x, E + sink, t, -12, -20 + 3 * Sin(t * 5), 12, -20 - 3 * Sin(t * 5)); break; }      // first snow
+                default: { double x = 30, y = E + sink; Sprite(Term, x + 24, y); int n = (int)(t * 11); for (int r = 0; r < 4; r++) { int row = Math.Max(0, n / 5 - 3) + r, w = row * 5 > n ? 0 : Math.Min(1 + (int)(Rnd(row) * 5), n - row * 5 + 1); if (w > 0) Px(row % 3 == 0 ? 'y' : 'g', x + 17, y - 12 + r * 2, w, .5); } if (beat % 2 == 0) Px('c', x + 29, y - 5, .5, .5); Sitter(x, y, t, 9, -5 - Math.Abs(2 * Sin(t * 17)), 11, -5 - Math.Abs(2 * Math.Cos(t * 17))); break; }      // hard at work in a tiny terminal
+            }
+        }
+    }
+}

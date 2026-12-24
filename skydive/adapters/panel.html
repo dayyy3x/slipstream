@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Slipstream</title><style>
+html{scrollbar-width:none}:root{--bg:#f4f3ee;--surface:#e8e5da;--hover:#ded9cb;--text:#3d3929;--muted:#625b50;--main:#a84f31;--on-main:#fff;--main-hover:#8f4128;--accent:#d97757;--warn:#aa783a;color-scheme:light}
+:root{font:13px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}main{padding:14px;display:grid;gap:12px;max-width:760px;margin:auto}
+header{display:flex;align-items:center;gap:10px}header svg{flex:none}h1{font-size:14px;font-weight:600;margin:0}#where{color:var(--muted);font-size:12px}
+.pill{margin-left:auto;background:var(--surface);border-radius:18px;padding:6px 13px;font-size:12px;display:flex;align-items:center;gap:7px;white-space:nowrap}.pill i{width:5px;height:5px;border-radius:50%;background:var(--muted)}
+.pill[data-t=busy] i{background:var(--accent)}.pill[data-t=warn] i{background:var(--warn)}
+button{font:inherit;color:var(--text);background:var(--surface);border:0;border-radius:16px;min-height:32px;padding:0 14px;cursor:pointer}button:hover{background:var(--hover)}button.main{background:var(--main);color:var(--on-main)}button.main:hover{background:var(--main-hover)}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}[hidden]{display:none!important}
+img{width:100%;border-radius:12px;display:block;background:var(--surface)}.ask{display:flex;background:var(--surface);border-radius:23px;padding:4px 5px 4px 16px;min-height:42px}input{flex:1;min-width:0;background:none;border:0;color:inherit;font:inherit;outline-offset:6px!important}input::placeholder{color:var(--muted)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}li{display:flex;gap:10px;justify-content:space-between}li span:last-child,#note,h2{color:var(--muted);font-size:12px}h2{font-weight:400;margin:0 0 5px}#note{margin:0;min-height:17px}
+</style></head><body><main>
+<header><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path id="mark" d="M4.87,6.45 Q4,4 6.45,4.87 L18.81,9.26 Q20.6,9.9 18.92,10.79 L14.93,12.90 Q13.6,13.6 12.90,14.93 L10.79,18.92 Q9.9,20.6 9.26,18.81 Z" fill="var(--accent)"/></svg><div><h1>Slipstream</h1><div id="where">Connecting…</div></div><div class="pill" id="pill" role="status"><i></i><span id="state">Connecting</span></div></header>
+<div class="row"><button class="main" id="start">Start a session</button><button id="open">Show the bar</button><button id="pause" hidden>Pause</button><button id="stop" hidden>Stop</button><button id="wide" hidden>Open beside the chat</button></div>
+<img id="shot" alt="The latest picture Claude took" hidden>
+<div id="tasks" hidden><h2>Tasks</h2><ul id="list"></ul></div>
+<div id="ask" class="ask"><input id="text" aria-label="Message to Claude" placeholder="Ask Claude to do something with Slipstream" maxlength="2000"><button class="main" id="send">Send</button></div>
+<p id="note"></p>
+</main><script>
+(() => {
+  const $ = id => document.getElementById(id), waits = new Map(); let n = 0, frame = "", ready = false, modes = [], busy = false;
+  const post = m => parent.postMessage({ jsonrpc: "2.0", ...m }, "*");
+  const ask = (method, params, ms = 45000) => new Promise((ok, no) => { const id = ++n; waits.set(id, [ok, no]); post({ id, method, params }); setTimeout(() => { if (waits.delete(id)) no(new Error("No answer from Claude")); }, ms); });
+  addEventListener("message", e => {
+    const m = e.data; if (e.source !== parent || !m || m.jsonrpc !== "2.0") return;
+    if (m.method) { if (m.id !== undefined) post({ id: m.id, result: {} }); if (m.method === "ui/notifications/tool-result") poll(); if (m.method === "ui/notifications/host-context-changed") context(m.params); return; }
+    const w = waits.get(m.id); if (!w) return; waits.delete(m.id); m.error ? w[1](new Error(m.error.message)) : w[0](m.result);
+  });
+  const context = c => { if (!c) return; if (c.availableDisplayModes) modes = c.availableDisplayModes; $("wide").hidden = !(modes.includes("fullscreen") && c.displayMode !== "fullscreen"); };
+  const call = async (name, args) => { const r = await ask("tools/call", { name, arguments: args || {} }); const t = JSON.parse(r.content.find(c => c.type === "text").text); if (r.isError) throw new Error(t.message || "That did not work"); return [t, r.content.find(c => c.type === "image")]; };
+  const words = { idle: "Ready", listen: "Listening", observe: "Looking at the screen", propose: "Planning the next step", validate: "Checking the action", approval: "Waiting for your approval in the bar", act: "Doing the next step", verify: "Verifying the result", done: "Task complete", error: "Couldn’t verify this" };
+  function show(s, img) {
+    const main = (s.agents || [])[0], halted = s.active && s.control !== "running";
+    $("where").textContent = !s.active ? "Not in a session" : s.surface === "practice" ? "Practice page only" : s.view_only ? "Seeing your screen" : "Using your screen, with your approvals";
+    $("state").textContent = halted ? (s.control === "paused" ? "Paused · your turn" : "Stopped") : s.active ? words[main && main.state] || "Ready" : s.bar ? "Bar is open" : "Off";
+    $("pill").dataset.t = halted || (main && main.state === "approval") ? "warn" : s.active && main && !["idle", "done", "error"].includes(main.state) ? "busy" : "";
+    
+    $("start").hidden = s.active; $("pause").hidden = $("stop").hidden = !s.active || halted;
+    if (halted) $("note").textContent = "Use the bar to resume. Only you can."; else if ($("note").textContent.startsWith("Use the bar")) $("note").textContent = "";
+    if (img) { frame = s.frame_id; $("shot").src = "data:" + img.mimeType + ";base64," + img.data; } $("shot").hidden = !s.active || !$("shot").src;
+    $("tasks").hidden = !(s.tasks || []).length; $("list").replaceChildren(...(s.tasks || []).map(t => { const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("span"); a.textContent = t.title; b.textContent = t.status; li.append(a, b); return li; }));
+  }
+  async function poll() { if (!ready || busy || document.hidden) return; busy = true; try { show(...await call("skydive_panel_state", { have: frame })); } catch (e) { $("state").textContent = "Disconnected"; $("note").textContent = e.message; } busy = false; }
+  const act = (id, what) => $(id).onclick = async () => { try { const [r] = await call("skydive_panel_do", { action: what }); $("note").textContent = r.message || ""; } catch (e) { $("note").textContent = e.message; } poll(); };
+  act("open", "open"); act("pause", "pause"); act("stop", "stop");
+  async function say(text) { try { const r = await ask("ui/message", { role: "user", content: [{ type: "text", text }] }, 90000); if (r && r.isError) throw 0; return true; } catch (e) { $("note").textContent = "Claude did not take the message. Type it in the chat instead."; return false; } }
+  $("start").onclick = () => say("Start a live Slipstream session with me and keep listening to the bar.");
+  const send = async () => { const t = $("text").value.trim(); if (t && await say("Using Slipstream: " + t)) $("text").value = ""; };
+  $("send").onclick = send; $("text").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) send(); };
+  $("wide").onclick = async () => { try { context({ displayMode: (await ask("ui/request-display-mode", { mode: "fullscreen" })).mode }); } catch (e) { $("note").textContent = "Claude can’t open it beside this chat."; } };
+  new ResizeObserver(() => ready && post({ method: "ui/notifications/size-changed", params: { height: Math.ceil(document.querySelector("main").getBoundingClientRect().height) } })).observe(document.querySelector("main"));
+  ask("ui/initialize", { appInfo: { name: "slipstream-panel", version: "1.0.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, protocolVersion: "2026-01-26" })
+    .then(r => { ready = true; post({ method: "ui/notifications/initialized", params: {} }); context(r.hostContext); poll(); setInterval(poll, 2000); }, e => { $("state").textContent = "Disconnected"; $("note").textContent = e.message; });
+})();
+</script></body></html>

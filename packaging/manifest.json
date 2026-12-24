@@ -1,0 +1,150 @@
+{
+  "manifest_version": "0.3",
+  "name": "slipstream",
+  "display_name": "Slipstream",
+  "version": "0.0.0",
+  "description": "An on-screen assistant bar, a panel inside Claude, and approved computer use.",
+  "long_description": "Slipstream adds two things to Claude Desktop.\n\n**Inside Claude:** a panel with live status, the latest picture Claude took, your tasks, Pause and Stop. Say \"open the Slipstream panel\".\n\n**On your screen:** a small bar you type or talk to, a labelled Claude cursor, and on-screen notes and drawings. It is its own window, not part of Claude's window. Replies are text, never spoken.\n\n**Starts in practice mode**, which only uses a built-in page in a throwaway browser. Real desktop control is a separate switch below, off by default, and still asks you every session.\n\n**Optional:** \"Open the bar with Claude\" opens the bar when Claude Desktop starts and closes it when Claude closes. Messages you type there go through your own Claude Code sign-in and use your plan. Messages in a normal chat do not need it.\n\n**What is shared:** screenshots of the surface in use, window titles and control names go to Claude. Speech is recognised on this PC and only the text is sent. Your plan usage is read by asking your own Claude Code. The extension makes no other internet connections. Logs and saved tasks stay in the .skydive-harness folder in your user folder.\n\nNeeds Windows and Python 3.10 or newer on PATH. Unofficial; not affiliated with Anthropic, OpenAI or Skydive.",
+  "icon": "icon.png",
+  "author": {
+    "name": "Local build"
+  },
+  "server": {
+    "type": "python",
+    "entry_point": "server.py",
+    "mcp_config": {
+      "command": "python",
+      "args": [
+        "-I",
+        "${__dirname}/server.py"
+      ],
+      "env": {
+        "SKYDIVE_ALLOW_DESKTOP": "${user_config.allow_desktop}",
+        "SKYDIVE_ALLOW_ALL_APPS": "${user_config.allow_all_apps}",
+        "SKYDIVE_APPROVE_EVERY_ACTION": "${user_config.approve_every_action}",
+        "SKYDIVE_MAX_ACTIONS": "${user_config.max_actions}",
+        "SKYDIVE_MAX_MINUTES": "${user_config.max_minutes}",
+        "SKYDIVE_OFF_LIMITS": "${user_config.off_limits}",
+        "SKYDIVE_KEEP_REPLAY": "${user_config.keep_replay}",
+        "SKYDIVE_NOTES_DIR": "${user_config.notes_dir}",
+        "SKYDIVE_RESUME_AFTER": "${user_config.resume_after}",
+        "SKYDIVE_OPEN_WITH_CLAUDE": "${user_config.open_with_claude}",
+        "SKYDIVE_MAX_IMAGES": "${user_config.max_images}"
+      }
+    }
+  },
+  "tools": [],
+  "prompts": [
+    {
+      "name": "live",
+      "description": "Start a live on-screen session",
+      "arguments": [
+        "task"
+      ],
+      "text": "Start a live Skydive-like session with me and work on: ${arguments.task}"
+    }
+  ],
+  "keywords": [
+    "desktop",
+    "overlay",
+    "voice",
+    "automation",
+    "panel"
+  ],
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ],
+    "runtimes": {
+      "python": ">=3.10"
+    }
+  },
+  "user_config": {
+    "open_with_claude": {
+      "type": "boolean",
+      "title": "Open the bar with Claude",
+      "description": "Opens only the bar when Claude Desktop starts and closes it with Claude. Uses your Claude Code sign-in.",
+      "default": false,
+      "required": false
+    },
+    "allow_desktop": {
+      "type": "boolean",
+      "title": "Allow control of my real desktop",
+      "description": "Off: practice page only. On: Claude can see your screen and use apps you approve, after you agree each session.",
+      "default": false,
+      "required": false
+    },
+    "allow_all_apps": {
+      "type": "boolean",
+      "title": "Allow every app without asking",
+      "description": "Off: ask the first time each app is used. On: no question per app, and desktop icons and web searches open straight away. You still agree to share your screen each session, and sending, deleting, buying, installing and unknown programs still ask.",
+      "default": false,
+      "required": false
+    },
+    "approve_every_action": {
+      "type": "boolean",
+      "title": "Ask before every action",
+      "description": "Off: ask once per app, and always for sending, deleting, buying and similar.",
+      "default": false,
+      "required": false
+    },
+    "max_actions": {
+      "type": "number",
+      "title": "Action limit per session",
+      "description": "Control stops at this many clicks and keystroke batches. Each session starts from zero.",
+      "default": 200,
+      "min": 1,
+      "max": 5000,
+      "required": false
+    },
+    "off_limits": {
+      "type": "string",
+      "title": "Off-limits apps, sites and folders",
+      "description": "Names separated by commas, such as: Chase, Outlook, Taxes. Claude cannot use them, and they are blacked out of its pictures.",
+      "default": "",
+      "required": false
+    },
+    "keep_replay": {
+      "type": "boolean",
+      "title": "Keep replays",
+      "description": "Keeps pictures of each step from the last five sessions on this PC, so you can watch what Claude did.",
+      "default": true,
+      "required": false
+    },
+    "notes_dir": {
+      "type": "string",
+      "title": "Notes folder",
+      "description": "Where Slipstream keeps what it learned and your routines, as Markdown. Empty: a Slipstream folder in your open Obsidian vault, or its own folder if you have none.",
+      "default": "",
+      "required": false
+    },
+    "resume_after": {
+      "type": "number",
+      "title": "Continue after I stop using the mouse (seconds)",
+      "description": "If you take the mouse while Claude is using it, Claude waits until it has been idle this long. Say or press Resume to go on sooner.",
+      "default": 30,
+      "min": 1,
+      "max": 120,
+      "required": false
+    },
+    "max_minutes": {
+      "type": "number",
+      "title": "Time limit per session (minutes)",
+      "description": "Control stops after this long.",
+      "default": 180,
+      "min": 1,
+      "max": 720,
+      "required": false
+    },
+    "max_images": {
+      "type": "number",
+      "title": "Picture limit per session",
+      "description": "Control stops after Claude has looked at the screen this many times. 0: 1000, or as many as the action limit if that is higher.",
+      "default": 0,
+      "min": 0,
+      "max": 20000,
+      "required": false
+    }
+  },
+  "tools_generated": true
+}

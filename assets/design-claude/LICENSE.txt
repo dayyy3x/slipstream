@@ -1,0 +1,1 @@
+Original Slipstream interface source, design tokens and layouts may be used and edited by the user and implementation collaborators. Claude spark path data is from Simple Icons (CC0-1.0), retrieved via plainicons.com. Claude and its logo remain Anthropic trademarks. Segoe UI and Georgia are system fonts and are not bundled. See BRAND-SOURCES.md.

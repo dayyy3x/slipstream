@@ -1,0 +1,82 @@
+[
+  {
+    "id": "idle",
+    "label": "Ready",
+    "detail": "Start with voice or text."
+  },
+  {
+    "id": "listening",
+    "label": "Listening",
+    "detail": "Speech mode is enabled."
+  },
+  {
+    "id": "observing",
+    "label": "Looking at the screen",
+    "detail": "Capturing a fresh frame."
+  },
+  {
+    "id": "proposing",
+    "label": "Planning the next step",
+    "detail": "Choosing a bounded action."
+  },
+  {
+    "id": "validating",
+    "label": "Checking the action",
+    "detail": "Checking frame, focus and policy."
+  },
+  {
+    "id": "acting",
+    "label": "Checking the fields",
+    "detail": "Agent A holds desktop input."
+  },
+  {
+    "id": "verifying",
+    "label": "Verifying the result",
+    "detail": "Reading the updated fields."
+  },
+  {
+    "id": "waiting",
+    "label": "Waiting for control",
+    "detail": "Agent A is queued."
+  },
+  {
+    "id": "approval",
+    "label": "Review before sending",
+    "detail": "Submit these contact details?"
+  },
+  {
+    "id": "paused",
+    "label": "Paused · your turn",
+    "detail": "Resume begins with a fresh observation."
+  },
+  {
+    "id": "done",
+    "label": "Contact verified",
+    "detail": "Task completed and verified."
+  },
+  {
+    "id": "stopped",
+    "label": "Stopped",
+    "detail": "Input is released in this simulation."
+  },
+  {
+    "id": "error",
+    "label": "Couldn’t verify this",
+    "detail": "Check the target and retry."
+  },
+  {
+    "id": "budget",
+    "label": "Task budget reached",
+    "detail": "Review the budget before resuming."
+  },
+  {
+    "id": "disconnected",
+    "label": "Disconnected",
+    "detail": "Reconnect to the harness."
+  },
+  {
+    "id": "mic-denied",
+    "label": "Microphone unavailable",
+    "detail": "Text input is still available."
+  }
+]

@@ -1,0 +1,7 @@
+{
+  "name": "Slipstream",
+  "tagline": "A little presence. A clear next step.",
+  "version": "3.0.0",
+  "provider": "Claude",
+  "theme": "claude-warm"
+}

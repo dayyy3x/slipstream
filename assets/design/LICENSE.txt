@@ -1,0 +1,1 @@
+Original Slipstream artwork, source and design tokens in this bundle may be used, edited and redistributed by the user and their implementation collaborators. Segoe UI is a system font and is not bundled. Skydive/OpenAI names and reference materials belong to their respective owners and are not included as artwork.
