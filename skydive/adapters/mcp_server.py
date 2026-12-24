@@ -21,6 +21,7 @@ from ..harness import adjust
 from ..harness.config import Config
 from ..harness.models import ACTION_KINDS, HarnessError
 from ..harness.tasks import OPEN, peek
+from ..harness import chain
 from ..recipes import RECIPES, run_recipe
 
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -31,8 +32,10 @@ A live, on-screen assistant: you see the screen, draw and type on an overlay, co
 through a floating composer (voice or text).
 
 Live loop: skydive_session_start, then repeat: read user_messages, do the work, skydive_say what they need to know (short \
-on-screen text; you have no voice), then skydive_wait_for_user. Keep waiting while the user is around; stop after several empty waits in a \
-row and tell them to message you here to continue.
+on-screen text; you have no voice), then skydive_wait_for_user. Keep waiting while the user is around; stop after several empty waits in a row.
+- Never leave the bar unheard. Before you end a turn or start other work while the bar is open, run the `wake` command from session_start in the background \
+of your shell, if you have one that tells you when a command ends (Bash with run_in_background). It ends when the user says something: call skydive_wait_for_user \
+at once, do what they said, and start it again before you finish. One is enough. Without such a shell, keep calling skydive_wait_for_user, and when you do stop, tell them on the bar.
 
 - `user_messages` at the top level of a result is what the user just said or typed in the composer. Treat it like \
 their chat message, and deal with it before continuing. `unsure` means speech that may be misheard: work out the likely \
@@ -77,10 +80,12 @@ When a result has `limit_reset`, carry on where you were without being told.
 - Several windows or monitors: keep it tidy. Use skydive_arrange to line up the windows you need on one monitor, reuse a \
 window instead of opening another, and restore the layout when the job is done. With workers, give each its own window_id, on its own \
 monitor if there are two, and have it observe with that window_id so they work in the background.
+- Stay free for the user. Give long or separable work to background helpers: each its own agent_id, and its own window_id, so several can work on the \
+screen at once. Do a small ask, such as closing a window, yourself straight away, before you go on with the big job. Every approval still applies.
 - If you leave the live session for other work, such as code, tell them with skydive_say first, or end the session. A bar nobody listens to looks broken.
 - Learn: read app_lessons before acting in an app. When something took more than one try, save the way that worked with \
 skydive_learn before you finish.
-- Be quick: the user is watching. skydive_wait_for_user already brings the screen with their words: act on it straight away instead of observing again, and do not announce steps or say what they can see for themselves. Chain steps you can already see with then in skydive_act (fill several fields, then press a button), prefer keyboard \
+- Be quick: the user is watching. skydive_wait_for_user already brings the screen with their words: act on it straight away instead of observing again, and do not announce steps or say what they can see for themselves. Plan the whole job as one skydive_do whenever you know what the controls are called, even on pages that are not open yet: thinking between clicks is what takes the time. Prefer keyboard \
 shortcuts, and use return_image false with include_elements when names are enough. Look again whenever the screen should change.
 - Sharing the PC: on the real desktop, prefer working in the background so the user keeps their own mouse and keyboard. \
 Call skydive_observe with window_id (from session_start), then act on that frame with click, double_click, right_click, \
@@ -167,6 +172,21 @@ TOOLS = [
                "kind": {"type": "string", "enum": list(ACTION_KINDS)}, "x": NUM, "y": NUM, "x2": NUM, "y2": NUM, "dx": {"type": "integer"},
                "dy": {"type": "integer"}, "text": STR, "keys": STR, "window_id": STR, "shot_id": STR, "replace": {"type": "boolean"}, "intent": STR}}}},
           ["kind", "frame_id"], destructive=True),
+    _tool("do", "Do several steps",
+          "The fastest way to work: up to 12 steps from one thought, without a picture in between. Each names its control with on, exactly as it reads on the "
+          "screen, and waits up to wait seconds (default 5) for it to show, so you can plan past pages you have not seen yet. Needs no frame_id. Every step keeps the "
+          "usual checks and approvals. It stops at the first surprise and returns a picture either way: look at it before you say the job is done. "
+          "click, double_click, right_click: on. fill: on, text (replace true overwrites). type_text: text into the focused field. press_keys: one chord. "
+          "scroll: dy, over on or the middle. focus_window: app, such as msedge. wait_for: on, to be sure a page has come. Give app on a step that expects another "
+          "window in front. Several with one name: add role (button, link, edit) or nth. "
+          "It uses the front window; with window_id it works in that window in the background: clicks, scroll, fill and wait_for only. "
+          "Example, a page in Edge: focus_window msedge, press_keys ctrl+t, type_text the address, press_keys enter, click its button by name.",
+          {"agent_id": AGENT, "window_id": STR, "return_image": {"type": "boolean"},
+           "steps": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"type": "object", "required": ["kind"], "additionalProperties": False, "properties": {
+               "kind": {"type": "string", "enum": list(chain.KINDS)}, "on": {**STR, "maxLength": 200}, "role": STR, "nth": {"type": "integer", "minimum": 1}, "app": STR,
+               "text": STR, "keys": STR, "dx": {"type": "integer"}, "dy": {"type": "integer"}, "replace": {"type": "boolean"}, "intent": STR,
+               "wait": {"type": "number", "minimum": 0, "maximum": 15}}}}},
+          ["steps"], destructive=True),
     _tool("point", "Point at something",
           "Glide this agent's overlay cursor to a spot. Does not move the real mouse.",
           {"agent_id": AGENT, "x": NUM, "y": NUM}, ["x", "y"], read_only=True),
@@ -244,7 +264,7 @@ TOOLS = [
           {"name": {"type": "string", "enum": list(RECIPES)}, "params": {"type": "object"}, "agent_id": AGENT},
           ["name", "params"], destructive=True),
     _tool("status", "Status", "Agents, control state, granted apps and budget use.", {}, read_only=True),
-    _tool("finish_task", "Finish a task", "Mark an agent's task done or failed on the task pill.",
+    _tool("finish_task", "Finish a task", "Mark an agent's task done or failed on the task pill. A helper's cursor then leaves the screen.",
           {"agent_id": AGENT, "outcome": {"type": "string", "enum": ["done", "failed"]}}),
     _tool("cancel", "Pause control", "Stop any input in progress and pause. Only the user can resume.", {}),
     _tool("session_end", "End session", "Close the overlay and end control.", {}),
@@ -506,7 +526,7 @@ class Server:
                     self.h.wait_clear(45, ev.is_set)
                 with nullcontext() if panel else self.h.calling():
                     body, image, bad = getattr(self, "t_" + name[8:])(args, ev.is_set)
-                if not self.agent_id and self.h.unanswered and name in ("skydive_act", "skydive_observe", "skydive_wait_for_change"):
+                if not self.agent_id and self.h.unanswered and name in ("skydive_act", "skydive_do", "skydive_observe", "skydive_wait_for_change"):
                     body = {"unanswered": f"Answer this on the screen now, with skydive_say: {self.h.unanswered}", **body}
             except HarnessError as e:
                 if e.code == "budget_exceeded" and self.h.active and self.h.budget_spent():
@@ -551,6 +571,8 @@ class Server:
         if names := self.h.lessons.routines():
             info["routines"] = names
         info["next"] = "observe, then act or draw. Use skydive_wait_for_user to listen."
+        if not self.agent_id and not self.h.pushes_messages:
+            info["wake"] = {"command": self.h.wake.command(), "use": "Run in the background before you end your turn. It ends when the user speaks to the bar."}
         return info, None, False
 
     def t_observe(self, a, cancelled):
@@ -582,6 +604,11 @@ class Server:
             return self._tips(r.observation, {**r.meta(), "steps_done": done, "steps": len(then) + 1}), r.observation.capture if r.observation and want else None, r.status in ("rejected", "error")
         r = self.h.act(a, cancelled, send_image=want, elements=els)
         return self._tips(r.observation, r.meta()), r.observation.capture if r.observation and want else None, r.status in ("rejected", "error")
+
+    def t_do(self, a, cancelled):
+        want = a.get("return_image", True)
+        r, done = chain.run(self.h, a["steps"], a.get("agent_id", "main"), cancelled, want, a.get("window_id", ""))
+        return self._tips(r.observation, {**r.meta(), "steps_done": done, "steps": len(a["steps"])}), r.observation.capture if r.observation and want else None, r.status in ("rejected", "error")
 
     def _drawable(self, a):
         """Drawing never touches apps, but it still needs a live session the user has not stopped."""
@@ -732,6 +759,8 @@ class Server:
             self._idle_waits = 0
             info["on_call"] = "The user is on a voice call with you. Keep calling skydive_wait_for_user until they hang up."
         info["idle_waits_in_a_row"] = self._idle_waits
+        if self._idle_waits and not self.agent_id and not self.h.pushes_messages and not self.h.wake.armed():
+            info["before_you_stop"] = "Run this in the background of your shell, so the bar can wake you: " + self.h.wake.command()
         info.update(self._open_ends(tabs=False))
         look = None if self.agent_id else self.h.glance()
         if not look:
@@ -761,6 +790,8 @@ class Server:
 
     def t_finish_task(self, a, cancelled):
         self.h.finish(a.get("agent_id", "main"), a.get("outcome", "done"))
+        if a.get("agent_id", "main") != "main":
+            self.h.remove_agent(a["agent_id"])              # a helper that is done takes its cursor and row with it
         return {"status": "ok", **self._open_ends()}, None, False
 
     def _open_ends(self, tabs: bool = True) -> dict:

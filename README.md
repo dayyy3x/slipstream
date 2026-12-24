@@ -30,7 +30,7 @@ python -m skydive demo      # fills the practice page in a throwaway browser
 
 ## Connect to Claude (nothing here is enabled yet)
 
-**Claude Desktop extension.** Review `dist\slipstream-0.7.4.mcpb` (it is a zip) and `packaging\manifest.json`. To install:
+**Claude Desktop extension.** Review `dist\slipstream-0.7.7.mcpb` (it is a zip) and `packaging\manifest.json`. To install:
 Claude > Settings > Desktop app > Manage (next to Extensions) > Advanced settings > Install Extension…, then pick the file.
 Remove it from the same place. It needs Python on PATH.
 
@@ -57,7 +57,7 @@ without saving anything:
 claude --mcp-config packaging\claude-code.mcp.json
 ```
 
-To keep it for a project, copy it to that project's root as `.mcp.json`. Set `SKYDIVE_ALLOW_DESKTOP` to `true` for
+Run it from this folder. To keep it for another project, copy it to that project's root as `.mcp.json` and write the full path to `server.py` in it. Set `SKYDIVE_ALLOW_DESKTOP` to `true` for
 desktop control.
 
 Start with the `live` prompt (`/mcp__skydive__live` in Claude Code) or say "start a live Skydive session".
@@ -95,6 +95,14 @@ pointer does not move, and your activity does not pause it.
 - Stop, approvals, refused apps and the check that the target has not changed work as before.
 - An app may still bring itself to the front when used. Windows allows that.
 - Several background windows and one on-screen job can run at the same time. Two agents in the same window take turns.
+
+**Several steps at once.** `skydive_do` runs up to 12 steps from one plan. Each step names its button or field, waits for it to show, and stops at the first
+surprise with a picture. Most of the time in on-screen work goes into thinking between clicks, and this thinks once instead. Every step keeps the usual checks
+and approvals. It works in the front window, or in one background window for clicks, scrolling and filling in.
+
+**Quick replies.** A small, fast model says on the screen that it heard you, about a second after you speak and once while you are still talking. It only
+acknowledges: the main model does the work and gives the real answer. It gets your words and the task name, no pictures and no tools, and uses a little of your
+plan. "Quick replies" in the settings turns it off.
 
 **Your plan usage** pops up under the bar at the start of a session and at every further 5% (5, 10, 15…), then hides. From 90% it stays. It is the
 limit closest to running out, as your own Claude Code reports it, and checking it costs nothing. Without Claude Code it is not shown.

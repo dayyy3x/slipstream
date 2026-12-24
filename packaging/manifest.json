@@ -29,7 +29,8 @@
         "SKYDIVE_NOTES_DIR": "${user_config.notes_dir}",
         "SKYDIVE_RESUME_AFTER": "${user_config.resume_after}",
         "SKYDIVE_OPEN_WITH_CLAUDE": "${user_config.open_with_claude}",
-        "SKYDIVE_MAX_IMAGES": "${user_config.max_images}"
+        "SKYDIVE_MAX_IMAGES": "${user_config.max_images}",
+        "SKYDIVE_QUICK_REPLIES": "${user_config.quick_replies}"
       }
     }
   },
@@ -79,6 +80,13 @@
       "title": "Allow every app without asking",
       "description": "Off: ask the first time each app is used. On: no question per app, and desktop icons and web searches open straight away. You still agree to share your screen each session, and sending, deleting, buying, installing and unknown programs still ask.",
       "default": false,
+      "required": false
+    },
+    "quick_replies": {
+      "type": "boolean",
+      "title": "Quick replies",
+      "description": "A small, fast Claude model says on the screen that it heard you while the main one works. Sends your words and the task name through your Claude Code sign-in and uses a little of your plan.",
+      "default": true,
       "required": false
     },
     "approve_every_action": {

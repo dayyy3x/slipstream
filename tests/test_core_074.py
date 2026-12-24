@@ -29,7 +29,7 @@ class Web(MockDriver):
         return Target("chat", self.front, "Other", "Message", "edit") if self.front else self._target(self.focus)
     def bring(self, window_id, abort): self.brought.append(window_id); self.blur = 0
     def controls(self, window_id):
-        return [{"name": n, "role": r, "cx": x + w / 2, "cy": y + h / 2} for n, (x, y, w, h, r) in self.page.items()] + [{"name": t, "role": "tabitem", "cx": 1, "cy": 1} for t in self.tabs]
+        return [{"name": n, "role": r, "cx": x + w / 2, "cy": y + h / 2, "w": w, "h": h} for n, (x, y, w, h, r) in self.page.items()] + [{"name": t, "role": "tabitem", "cx": 1, "cy": 1} for t in self.tabs]
     def capture(self, elements=False, region=None, display=0):
         els = [{"name": n, "role": r, "x": x + w // 2, "y": y + h // 2, "w": w, "h": h} for n, (x, y, w, h, r) in self.page.items()]
         pic = json.dumps([self.title, self.values, self.video, self.page]).encode()
@@ -274,6 +274,11 @@ class Limit(unittest.TestCase):
     def test_a_new_session_starts_at_zero_and_still_asks_to_share_the_screen(self):
         h, d, ui = web(["once"]); h.budget.max_seconds = 60; h.budget.started -= 3741; self.assertRaises(HarnessError, h.observe); h.end(); h.start("again")
         self.assertLess(h.budget.report()["seconds"][0], 2); h.observe(); self.assertEqual((h.limited, len(ui.asked)), ("", 2))
+
+    def test_a_finished_helper_leaves_the_screen(self):
+        h, d, r = self.full(); s, call = self.server(h); gone = []; h.ui.remove = gone.append; h.start("Find food", "scout", "Scout")
+        call("finish_task", agent_id="scout"); self.assertEqual((gone, list(h.agents)), (["scout"], ["main"]))
+        call("finish_task"); self.assertEqual((gone, list(h.agents)), (["scout"], ["main"]))
 
     def test_in_the_app_a_reset_starts_the_next_turn(self):
         h, d, r = self.full(); h.pushes_messages = True; h.on_ui_event({"event": "limit_reset"}); self.assertIn("Carry on", h.drain_messages()[0]["text"]); self.assertFalse(h.take_reset())

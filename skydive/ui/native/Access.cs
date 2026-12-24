@@ -165,6 +165,24 @@ namespace SkydiveUi
         }
         public static object Focused() { return Info(AutomationElement.FocusedElement, true, 4000); }
 
+        /// Controls with exactly this name. The app itself does the search, so a big page takes no longer than a small one.
+        public static List<object> Named(string name, long hwnd)
+        {
+            var found = new List<object>(); if (hwnd == 0 || string.IsNullOrEmpty(name)) return found;
+            var want = new AndCondition(new PropertyCondition(AutomationElement.NameProperty, name, PropertyConditionFlags.IgnoreCase), new PropertyCondition(AutomationElement.IsOffscreenProperty, false));
+            foreach (AutomationElement e in AutomationElement.FromHandle(new IntPtr(hwnd)).FindAll(TreeScope.Descendants, want))
+            {
+                try
+                {
+                    Rect r = e.Current.BoundingRectangle; if (r.IsEmpty || r.Width <= 1) continue;
+                    var m = Info(e, false); m.Remove("password");
+                    m["cx"] = r.X + r.Width / 2; m["cy"] = r.Y + r.Height / 2; m["w"] = (int)r.Width; m["h"] = (int)r.Height; found.Add(m); if (found.Count >= 40) break;
+                }
+                catch (ElementNotAvailableException) { }
+            }
+            return found;
+        }
+
         public static List<object> All(int max, long hwnd)
         {
             var found = new List<object>(); var clock = Stopwatch.StartNew(); IntPtr fg = hwnd != 0 ? new IntPtr(hwnd) : Native.GetForegroundWindow(); if (fg == IntPtr.Zero) return found;

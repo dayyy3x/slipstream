@@ -44,6 +44,7 @@ class NullUI:
     def element_at(self, x, y) -> dict: return {}
     def focused(self) -> dict: return {}
     def elements(self, window=0) -> list: return []
+    def named(self, window, name) -> list: return []                            # controls with exactly this name
     def element_in(self, window, x, y) -> dict: return {}
     def doing(self, text): pass                                                 # what Claude is about to do, in its own few words
     def act_in(self, window, kind, x, y, name, role, **kw): return None      # None: no answer, outcome unknown

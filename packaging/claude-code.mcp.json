@@ -2,7 +2,7 @@
   "mcpServers": {
     "skydive": {
       "command": "python",
-      "args": ["-I", "C:\\Users\\david\\OneDrive\\Documents\\Skydive\\skydive-harness\\server.py"],
+      "args": ["-I", "server.py"],
       "env": { "SKYDIVE_ALLOW_DESKTOP": "false" }
     }
   }

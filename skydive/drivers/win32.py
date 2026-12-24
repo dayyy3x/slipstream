@@ -671,6 +671,9 @@ class Win32Driver(Driver):
     def controls(self, window_id):
         return self.ui.elements(int(window_id or 0))
 
+    def find(self, window_id, name):
+        return self.ui.named(int(window_id or 0), name) or self.controls(window_id)      # the slow way finds a part of a name
+
     def bring(self, window_id, abort) -> None:
         self.perform(Action("", "", "focus_window", window_id=str(window_id)), None, None, abort, lambda x, y: None)
 

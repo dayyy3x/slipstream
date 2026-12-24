@@ -208,6 +208,7 @@ class OverlayUI(NullUI):
     def element_at(self, x, y): return self._ask("element", 1.5, x=x, y=y) or {}
     def focused(self): return self._ask("focused", 1.5) or {}
     def elements(self, window=0): return self._ask("elements", 3, window=int(window or 0)) or []
+    def named(self, window, name): return self._ask("named", 3, window=int(window or 0), name=name) or []
     def element_in(self, window, x, y): return self._ask("element_in", 3, window=int(window), x=x, y=y) or {}
     def act_in(self, window, kind, x, y, name, role, **kw):
         return self._ask("act_in", 6, window=int(window), kind=kind, x=x, y=y, name=name, role=role, **kw)

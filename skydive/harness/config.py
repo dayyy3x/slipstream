@@ -40,6 +40,7 @@ class Config:
     off_limits: str = ""                 # apps, sites and folders Claude must leave alone, separated by commas
     notes_dir: Path | None = None        # where lessons and routines live; an Obsidian vault if there is one
     keep_replay: bool = True             # pictures of the last five sessions, on this PC only
+    quick_replies: bool = True           # a small model answers at once while the big one works
     headless: bool = False
     open_with_claude: bool = False       # extension only: open the bar when Claude starts
     reduce_motion: bool = False          # also follows the Windows animation setting
@@ -67,6 +68,7 @@ class Config:
         c.allow_all_apps = _bool(env, "SKYDIVE_ALLOW_ALL_APPS", False)
         c.reduce_motion = _bool(env, "SKYDIVE_REDUCE_MOTION", False)
         c.open_with_claude = _bool(env, "SKYDIVE_OPEN_WITH_CLAUDE", False)
+        c.quick_replies = _bool(env, "SKYDIVE_QUICK_REPLIES", True)
         c.headless = _bool(env, "SKYDIVE_HEADLESS", False)
         c.max_actions = _int(env, "SKYDIVE_MAX_ACTIONS", 200, 1, 5000)
         c.max_minutes = _int(env, "SKYDIVE_MAX_MINUTES", 180, 1, 720)

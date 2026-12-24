@@ -59,6 +59,9 @@ class Driver:
     def controls(self, window_id: str) -> list[dict]:
         """The named controls showing in a window: name, role, and the centre cx, cy in surface points."""
         return []
+    def find(self, window_id: str, name: str) -> list[dict]:
+        """Controls that may be meant by a name. Same fields as controls."""
+        return self.controls(window_id)
     def bring(self, window_id: str, abort: Abort) -> None:
         """Give the keyboard back to a window when no window has it."""
     def paste_image(self, image: bytes, mime: str, abort: Abort) -> None:

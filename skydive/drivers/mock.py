@@ -78,6 +78,7 @@ class MockDriver(Driver):
                       n == "Password", False, self.values.get(n))
 
     def describe_point(self, x, y): return self.drop if self.drop and x > 300 else self._target(self._hit(x, y))
+    def find(self, window_id, name): return super().find(window_id, name) or [{"name": n, "role": r, "cx": x + w / 2, "cy": y + h / 2, "w": w, "h": h} for n, (x, y, w, h, r) in FIELDS.items()]
     def buttons(self, window_id): return self.names
     def differs(self, a, b): return a.image != b.image
     def paste_image(self, image, mime, abort): self.pasted.append(image)

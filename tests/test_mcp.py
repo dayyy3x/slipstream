@@ -16,7 +16,7 @@ class Mcp(unittest.TestCase):
     def test_1_discovery(self):
         self.assertEqual(self.info["protocolVersion"], "2025-06-18")
         tools = self.c.rpc("tools/list")["result"]["tools"]
-        self.assertEqual(len(tools), 25)
+        self.assertEqual(len(tools), 26)
         for t in tools:
             self.assertRegex(t["name"], r"^skydive_[a-z_]+$")
             self.assertFalse(t["inputSchema"]["additionalProperties"])

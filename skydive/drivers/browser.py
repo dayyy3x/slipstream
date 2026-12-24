@@ -247,6 +247,10 @@ class BrowserDriver(Driver):
                        dw / iw / r, dh / ih / r,
                        round(96 * r), "practice-browser", "practice", g["t"], self._host(), (g["e"], controls), els)
 
+    def find(self, window_id, name) -> list:
+        return [{"name": e.get("name", ""), "role": e["role"], "cx": e["x"] + e["w"] / 2, "cy": e["y"] + e["h"] / 2, "w": e["w"], "h": e["h"]}
+                for e in self._js("__sky.all()") or [] if e["w"] and e["h"]]
+
     def unchanged_at(self, cap, x, y) -> bool:
         epoch, controls = cap.snapshot
         if self._js("__sky.epoch()") == epoch:

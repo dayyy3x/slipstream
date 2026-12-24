@@ -125,6 +125,8 @@ class Action:
 
     own_tab: bool = False        # set by the harness too: this closes a tab that Claude opened itself
 
+    brisk: bool = False          # and this: one step of a chain, which waits for its next control instead of a fixed time
+
     FIELDS = {"agent_id", "frame_id", "kind", "task_id", "intent", "x", "y", "x2", "y2",
               "text", "keys", "dx", "dy", "window_id", "replace", "shot_id"}
 

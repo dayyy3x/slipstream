@@ -101,6 +101,9 @@ def build(config: Config, ui=None) -> Harness:
         from .adapters.bridge import find_claude
         from .adapters.usage import AccountUsage
         h.account = AccountUsage(h.ui, find_claude(), config.state_dir / "claude")
+        if config.quick_replies:
+            from .adapters.quick import QuickReplies
+            h.quick = QuickReplies(h, find_claude(), config.state_dir / "claude")
     return h
 
 

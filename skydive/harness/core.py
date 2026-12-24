@@ -29,6 +29,7 @@ from .replay import Replay
 from .scheduler import InputLock
 from .state import State, Task
 from .tasks import TaskStore
+from .wake import Wake
 
 COLORS = ["#A8CFE8", "#C4C5DF", "#BED9CB", "#E6CCA4", "#E9B8B5", "#C9D3A8"]   # agentA, agentB, then companions
 MAX_AGENTS = len(COLORS)
@@ -141,7 +142,9 @@ class Harness:
         self._tabs: dict = {}                        # browser window -> the tabs Claude opened in it
         self._unsent = ""                            # the window that holds text Claude typed and has not sent
         self._streak = 0                             # refused steps in a row
+        self.quick, self.said = None, 0  # a small model that answers at once; replies the big one has given
         self.account = None              # shows how much of the person's Claude plan is used
+        self.wake, self._woken = Wake(config.state_dir), 0.0       # a chat with a shell can be woken by a message
         self.pushes_messages = False      # True when a bridge delivers messages itself
         self.control = "running"          # running | paused | stopped
         self.control_reason = ""
@@ -240,6 +243,8 @@ class Harness:
             if self._own_budget:
                 self.budget = self._new_budget()             # limits are per session, not per run of the server
             self.active = True
+            self.wake.begin()
+            self._woken = 0.0
             for x in (self._later, self._refused, self._tabs, self._open_notes):
                 x.clear()
             self._later_mark = self._reply = self._unsent = self.unanswered = ""
@@ -252,6 +257,8 @@ class Harness:
             self.log.add("session_start", surface=self.driver.surface)
             if self.account:
                 self.account.refresh(fresh=True)
+            if self.quick:
+                self.quick.begin()
         elif self.control != "running":
             # A stop is only undone by the human, never by the model starting again.
             answer = self.ui.approve("Resume control?", f"Claude wants to continue: {title[:120]}",
@@ -320,6 +327,9 @@ class Harness:
         if not self.active:
             return
         self.active = self._at_work = False
+        self.wake.end()
+        if self.quick:
+            self.quick.end()
         self._interrupt.set()
         self._safe_release()
         self.log.add("session_end", budget=self.budget.report())
@@ -378,6 +388,8 @@ class Harness:
                     self._early = {"text": text, "at": time.monotonic(), "new": True, "told": bool(self._early and self._early["told"]),
                                    "read": self._early["read"] if self._early else 0}
                 self._cv.notify_all()
+            if self.quick and self._early:
+                self.quick.hear(text, False)
         elif kind == "user_message":
             text = str(ev.get("text", "")).strip()[:4000]
             if not text:
@@ -407,8 +419,9 @@ class Harness:
                     self._early = None
                 self._cv.notify_all()
             self.ui.heard()                      # at once, whatever Claude is doing
-            if not self.pushes_messages:
-                threading.Timer(12, self._hint_if_unread).start()
+            if self.quick and not nod and not ev.get("unsure"):
+                self.quick.hear(text, True)
+            self._call_claude()
         elif kind == "ui_closed" and self.active:
             self._halt("stopped", "The overlay closed, so control stopped.")
 
@@ -426,22 +439,38 @@ class Harness:
             self._cv.notify_all()
         if self.control == "running":
             self.ui.status("working" if self._at_work else "listening", "Limit reset. Counting from zero.")
-        if not self.pushes_messages:
-            threading.Timer(12, self._hint_if_unread).start()
+        self._call_claude()
 
     def take_reset(self) -> bool:
         """Once: the person has reset the limits since Claude last heard from here."""
         with self._cv:
             news, self._reset_news = self._reset_news, False
+            self.wake.message(bool(self._messages))
         return news
 
     def _show(self, mode: str) -> None:
         """The state on the bar. A limit that was hit stays in view, with its button, until it is reset."""
         self.ui.status(*(("budget", self.limited) if self.limited else (mode,)))
 
+    def _call_claude(self) -> None:
+        """Something is waiting to be read. Wake the chat if it left a listener behind, and look later whether it came."""
+        if self.pushes_messages:
+            return
+        with self._cv:
+            if self._messages or self._reset_news:       # not when a waiting call has taken it already
+                if self.wake.armed():
+                    self._woken = time.monotonic()
+                self.wake.message(True)
+        threading.Timer(12, self._hint_if_unread).start()
+
     def _hint_if_unread(self) -> None:
         with self._cv:
             unread = bool(self._messages or self._reset_news)
+        if unread and self.active and time.monotonic() - self._woken < 40:       # it takes a moment to start a turn
+            if not self._inflight and time.monotonic() - self._last_call > 12:
+                self.ui.status("working", "Got it. Waking Claude…")
+            threading.Timer(30, self._hint_if_unread).start()
+            return
         if unread and self.active and not self._inflight and time.monotonic() - self._last_call > 12:
             self._away = True
             self.ui.status("away", ("The limit is reset" if self._reset_news and not self._messages else "Your message is saved") + ", but Claude isn’t on the bar right now. To reach it sooner, write in the Claude app.")
@@ -515,6 +544,7 @@ class Harness:
     def drain_messages(self) -> list[dict]:
         with self._cv:
             out, self._messages = self._messages, []
+            self.wake.message(self._reset_news)
             if not out and self._news():         # the start of a sentence, so that work can begin
                 out = [{"text": self._early["text"], "source": "voice", "still_talking": True}]
                 self._early.update(new=False, told=True, read=len(self._early["text"]))
@@ -914,11 +944,12 @@ class Harness:
 
     # -------------------------------------------------------------------- act
     def act(self, raw: dict, cancelled: Cancelled = _never, send_image: bool = True,
-            elements: bool = False) -> Result:
+            elements: bool = False, brisk: bool = False) -> Result:
         """Run one proposed action. Refusals come back as results, not exceptions."""
         agent = None
         try:
             action = Action.parse(raw)
+            action.brisk = brisk
             bg = self._in_background(action.agent_id)
             if not bg:
                 self._await_person(cancelled)
@@ -1432,7 +1463,7 @@ class Harness:
                 else:
                     self.driver.perform(a, p1, p2, abort,
                                         lambda x, y: self._show_cursor(agent, (x, y), "active", wait=False))
-                time.sleep(self.config.settle)
+                time.sleep(min(0.08, self.config.settle) if a.brisk else self.config.settle)
             finally:
                 with self._count_lock:
                     self._inflight -= 1
@@ -1588,7 +1619,7 @@ class Harness:
 
     def say(self, text: str, needs_answer: bool = False) -> dict:
         """A reply, written on the screen beside the work. One that needs an answer stays until the person says something."""
-        self.unanswered = ""
+        self.unanswered, self.said = "", self.said + 1
         if self._reply:
             self.ui.clear("main", self._reply)
         mark, placed = self._write(text, 0 if needs_answer else self.reading_time(text), reply=True)
@@ -1596,6 +1627,22 @@ class Harness:
         if needs_answer and mark:
             self.keep_until_answered(mark)
         return {"placed": placed}
+
+    def task_title(self) -> str:
+        a = self.agents.get("main")
+        return a.task.title if a else ""
+
+    def quick_reply(self, text: str, seen: int) -> bool:
+        """The small model's line. It never counts as the answer, and gives way to the real one."""
+        if not self.active or self.control != "running" or self.said != seen or self._picking or self._open_notes:
+            return False
+        if self._reply:
+            self.ui.clear("main", self._reply)
+        mark, _ = self._write(text, self.reading_time(text))
+        self._reply = mark
+        if self.said != seen and mark:       # the real answer came while this was being written
+            self.ui.clear("main", mark)
+        return True
 
     def keep_until_answered(self, mark: str) -> None:
         self._open_notes.append(mark)

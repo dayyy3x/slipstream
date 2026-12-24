@@ -140,13 +140,13 @@ namespace SkydiveUi
             int id = (int)m.D("id");
             string cmd = m.S("cmd");
             // Accessibility queries can be slow in some apps, so they never block the overlay.
-            if (cmd == "element" || cmd == "focused" || cmd == "elements" || cmd == "buttons" || cmd == "element_in" || cmd == "act_in")
+            if (cmd == "element" || cmd == "focused" || cmd == "elements" || cmd == "named" || cmd == "buttons" || cmd == "element_in" || cmd == "act_in")
             {
                 Access.Run(delegate
                 {
                     object r = cmd == "element" ? Access.At(m.D("x"), m.D("y")) :
                                cmd == "element_in" ? Access.In((long)m.D("window"), m.D("x"), m.D("y")) : cmd == "act_in" ? Access.Act(m) :
-                               cmd == "focused" ? Access.Focused() : cmd == "buttons" ? Access.Buttons((long)m.D("window")) : (object)Access.All((int)m.D("max", 120), (long)m.D("window"));
+                               cmd == "focused" ? Access.Focused() : cmd == "named" ? Access.Named(m.S("name"), (long)m.D("window")) : cmd == "buttons" ? Access.Buttons((long)m.D("window")) : (object)Access.All((int)m.D("max", 120), (long)m.D("window"));
                     Wire.Reply(id, r);
                 }, delegate { Wire.Reply(id, null); });
                 return;
